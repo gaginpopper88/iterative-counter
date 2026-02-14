@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iterative Counter</title>
+  <style>
+    :root{
+      --bg:#f4f4f4;
+      --card:#ffffff;
+      --text:#111;
+      --muted:#666;
+      --soft:#e9e9e9;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      display:flex;
+      justify-content:center;
+      padding:18px;
+    }
+
+    .wrap{
+      width:min(760px, 100%);
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:14px;
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+
+    /* Header */
+    .header{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 12px;
+    }
+    .header h1{
+      font-size:18px;
+      margin:0;
+      font-weight:700;
+    }
+    .gt{
+      font-size:14px;
+      color:var(--muted);
+    }
+    .gt strong{
+      color:var(--text);
+      font-size:16px;
+    }
+
+    /* Progress line */
+    .progressWrap{
+      margin-top: 6px;
+    }
+
+    .progressTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .track{
+      position: relative;
+      height: 44px; /* room for ticks */
+      user-select: none;
+    }
+
+    .trackLine{
+      position:absolute;
+      left: 10px;
+      right: 10px;
+      top: 18px;
+      height: 10px;
+      border-radius: 999px;
+      background: #e6e6e6;
+      overflow:hidden;
+    }
+
+.trackFill{
+  height: 100%;
+  width: 0%;
+  background: #111;
+  border-radius: 999px;
+  transition: width 220ms ease-out;
+}
+
+.dot{
+  position:absolute;
+  top: 11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #111;
+  transform: translateX(-50%);
+  left: 10px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.18);
+  transition: left 260ms cubic-bezier(.22,.61,.36,1);
+}
+
+
+    .tick{
+      position:absolute;
+      top: 4px;
+      width: 2px;
+      height: 36px;
+      background: rgba(0,0,0,.15);
+      transform: translateX(-50%);
+      border-radius: 2px;
+    }
+
+    .tick.major{
+      background: rgba(0,0,0,.45);
+      width: 4px;
+    }
+
+    .tickLabelRow{
+      display:flex;
+      justify-content:space-between;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 10px;
+    }
+
+    /* Controls */
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+    @media (min-width: 680px){
+      .controls{
+        grid-template-columns: 1.1fr .9fr;
+        align-items:stretch;
+      }
+    }
+
+    .btnrow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button{
+      border:0;
+      border-radius:12px;
+      padding:12px 16px;
+      font-size:16px;
+      cursor:pointer;
+      background:#111;
+      color:#fff;
+      transition: transform .05s ease;
+    }
+    button:active{ transform: scale(.98); }
+    button.secondary{
+      background:#2a2a2a;
+    }
+    button.ghost{
+      background:#fff;
+      color:#111;
+      border:1px solid #ddd;
+    }
+
+    .manual{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    input[type="number"]{
+      flex:1;
+      min-width: 150px;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid #ddd;
+      font-size:16px;
+      outline:none;
+    }
+    input[type="number"]:focus{
+      border-color:#999;
+    }
+    .hint{
+      margin-top:8px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    /* Logs */
+    .logs-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .logs-head h2{
+      margin:0;
+      font-size:16px;
+    }
+    .count{
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .loglist{
+      margin:0;
+      padding:0;
+      list-style:none;
+      border:1px solid #eee;
+      border-radius:12px;
+      overflow:hidden;
+      background:#fff;
+    }
+    .logrow{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:8px 12px;
+      padding:12px 14px;
+      border-bottom:1px solid #f0f0f0;
+      align-items:center;
+    }
+    .logrow:last-child{ border-bottom:0; }
+
+    @media (min-width: 620px){
+      .logrow{
+        grid-template-columns: 140px 110px 90px 1fr;
+        gap:12px;
+      }
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 10px;
+      border-radius:999px;
+      background:var(--soft);
+      font-weight:700;
+      width:fit-content;
+    }
+    .muted{ color:var(--muted); }
+    .right{
+      text-align:right;
+      font-weight:700;
+    }
+    .small{
+      font-size:12px;
+    }
+
+    .empty{
+      padding:14px;
+      color:var(--muted);
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Header + progress line -->
+    <div class="card">
+      <div class="header">
+        <h1>Iterative Counter</h1>
+        <div class="gt">Grand Total: <strong id="gtDisplay">0</strong></div>
+      </div>
+
+      <div class="progressWrap" aria-label="Progress line from 0 to 19.5 with ticks">
+        <div class="track" id="track">
+          <div class="trackLine">
+            <div class="trackFill" id="trackFill"></div>
+          </div>
+
+          <!-- ticks injected here -->
+          <div class="dot" id="dot" aria-label="Current position"></div>
+        </div>
+
+        <div class="tickLabelRow">
+          <div>0</div>
+          <div>19.5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="card">
+      <div class="controls">
+        <div>
+          <div class="btnrow">
+            <button id="plusBtn" type="button">+1.5</button>
+            <button id="minusBtn" type="button" class="secondary">-1.5</button>
+            <button id="resetBtn" type="button" class="ghost">Reset</button>
+          </div>
+          <div class="hint">
+            Each press logs the change with date/time. Total can go negative or positive.
+          </div>
+        </div>
+
+        <div>
+          <div class="manual">
+            <input id="manualInput" type="number" step="0.1" inputmode="decimal" placeholder="Enter a number…" />
+            <button id="logBtn" type="button">Log</button>
+          </div>
+          <div class="hint">
+            Manual entries can be positive or negative. Example: <span class="pill small">2</span> or <span class="pill small">-0.5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="card">
+      <div class="logs-head">
+        <h2>Logs</h2>
+        <div class="count"><span id="logCount">0</span> entries</div>
+      </div>
+
+      <ul id="logList" class="loglist" aria-label="Log list"></ul>
+      <div id="emptyState" class="empty">No logs yet — hit +1.5, -1.5, or log a manual number.</div>
+    </div>
+
+  </div>
+
+<script>
+(() => {
+  // ----- Config -----
+  const MIN = 0;
+  const MAX = 19.5;
+  const STEP = 1.5;
+  const THRESHOLD = 12.0;
+
+  // ----- Storage Key -----
+  const STORAGE_KEY = "iterativeCounter_v1";
+
+  // ----- State -----
+  let logs = [];
+  let total = 0;
+
+  // ----- Elements -----
+  const gtDisplay = document.getElementById('gtDisplay');
+  const logList = document.getElementById('logList');
+  const emptyState = document.getElementById('emptyState');
+  const logCount = document.getElementById('logCount');
+
+  const plusBtn = document.getElementById('plusBtn');
+  const minusBtn = document.getElementById('minusBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const manualInput = document.getElementById('manualInput');
+  const logBtn = document.getElementById('logBtn');
+
+  const track = document.getElementById('track');
+  const trackFill = document.getElementById('trackFill');
+  const dot = document.getElementById('dot');
+
+  // ----- Helpers -----
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  function round1(n){ return Math.round(n * 10) / 10; }
+
+  function formatLoggedNumber(n){
+    const rounded = round1(n);
+    const sign = rounded > 0 ? "+" : "";
+    return sign + rounded;
+  }
+
+  function formatTotalNumber(n){
+    return String(round1(n));
+  }
+
+  function pad2(x){ return String(x).padStart(2,'0'); }
+
+  function formatDate(d){
+    const day = d.getDate();
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return `${day} ${months[d.getMonth()]}`;
+  }
+
+  function formatTime(d){
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function percentForValue(v){
+    const t = (v - MIN) / (MAX - MIN);
+    return clamp(t, 0, 1) * 100;
+  }
+
+  // ----- Persistence -----
+  function saveToStorage(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ total, logs }));
+  }
+
+  function loadFromStorage(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      if (typeof data.total === "number" && Array.isArray(data.logs)){
+        total = data.total;
+        logs = data.logs;
+      }
+    } catch(e){
+      console.warn("Storage corrupted, starting fresh.");
+    }
+  }
+
+  // ----- Progress Line (ticks, fill, dot) -----
+  function buildTicks(){
+    // Clear existing ticks
+    track.querySelectorAll(".tick").forEach(t => t.remove());
+
+    // ticks at 1.5 intervals from 0 to 19.5
+    for (let v = MIN; v <= MAX + 1e-9; v += STEP){
+      const pct = percentForValue(v);
+
+      const t = document.createElement("div");
+      t.className = "tick" + (Math.abs(v - THRESHOLD) < 1e-9 ? " major" : "");
+      t.style.left = `calc(10px + ((${pct} / 100) * (100% - 20px)))`;
+      track.appendChild(t);
+    }
+  }
+
+  function updateProgressLine(){
+    const v = clamp(total, MIN, MAX);
+    const pct = percentForValue(v);
+
+    trackFill.style.width = `${pct}%`;
+    dot.style.left = `calc(10px + ((${pct} / 100) * (100% - 20px)))`;
+  }
+
+  // ----- Rendering -----
+  function render(){
+    gtDisplay.textContent = formatTotalNumber(total);
+    logCount.textContent = String(logs.length);
+
+    updateProgressLine();
+
+    logList.innerHTML = "";
+    if (logs.length === 0){
+      emptyState.style.display = "block";
+      return;
+    }
+    emptyState.style.display = "none";
+
+    // Newest at top
+    for (let i = logs.length - 1; i >= 0; i--){
+      const item = logs[i];
+
+      const li = document.createElement('li');
+      li.className = 'logrow';
+
+      const c1 = document.createElement('div');
+      c1.innerHTML = `<span class="pill">${formatLoggedNumber(item.delta)}</span>`;
+
+      const c2 = document.createElement('div');
+      c2.className = 'muted';
+      c2.textContent = item.dateStr;
+
+      const c3 = document.createElement('div');
+      c3.className = 'muted';
+      c3.textContent = item.timeStr;
+
+      const c4 = document.createElement('div');
+      c4.className = 'right';
+      c4.textContent = `Total: ${formatTotalNumber(item.totalAfter)}`;
+
+      li.appendChild(c1);
+      li.appendChild(c2);
+      li.appendChild(c3);
+      li.appendChild(c4);
+
+      logList.appendChild(li);
+    }
+  }
+
+  // ----- Core Logic -----
+  function addLog(delta){
+    const now = new Date();
+
+    total = round1(total + delta);
+
+    logs.push({
+      delta,
+      dateStr: formatDate(now),
+      timeStr: formatTime(now),
+      totalAfter: total
+    });
+
+    saveToStorage();
+    render();
+  }
+
+  function resetAll(){
+    if (!confirm("Reset grand total and clear all logs?")) return;
+    logs = [];
+    total = 0;
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  }
+
+  // ----- Wire up -----
+  plusBtn.addEventListener('click', () => addLog(1.5));
+  minusBtn.addEventListener('click', () => addLog(-1.5));
+
+  logBtn.addEventListener('click', () => {
+    const raw = manualInput.value.trim();
+    if (raw === "") return;
+
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+
+    addLog(n);
+    manualInput.value = "";
+    manualInput.focus();
+  });
+
+  manualInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') logBtn.click();
+  });
+
+  resetBtn.addEventListener('click', resetAll);
+
+  // ----- Init -----
+  buildTicks();
+  loadFromStorage();
+  render();
+
+})();
+</script>
+</body>
+</html>
